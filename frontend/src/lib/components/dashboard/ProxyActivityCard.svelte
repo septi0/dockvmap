@@ -68,7 +68,7 @@
 
   <CardBody {loading} {busy} hasError={!!error}>
     {#snippet errorState()}
-      <CardErrorState title="Couldn’t load proxy metrics" {error} {onRetry} />
+      <CardErrorState title="Couldn't load proxy metrics" {error} {onRetry} />
     {/snippet}
 
     {#if view}

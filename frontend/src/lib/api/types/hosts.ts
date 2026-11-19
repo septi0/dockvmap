@@ -22,6 +22,7 @@ export interface Host {
   current: boolean
   agentVersion?: string
   agentUpdateNeeded: boolean
+  containerControl?: boolean
   dockerError?: string
   info: HostInfo
   runningContainers: number
@@ -74,6 +75,8 @@ export interface HostContainer {
   startedAt?: string
   finishedAt?: string
   ports: ContainerPort[]
+  restartPolicy?: string
+  restartCount: number
   tracking?: ContainerTracking
 }
 
@@ -93,6 +96,8 @@ export interface ImageContainers {
   rollout: Rollout
   configuredHosts: number
 }
+
+export type ContainerAction = 'start' | 'stop' | 'restart'
 
 export interface HostParams {
   name: string

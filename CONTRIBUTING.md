@@ -6,24 +6,24 @@ The rest of this guide describes how the project is built, for anyone reading th
 
 ## Overview
 
-dockvmap ("Docker Virtual Mapper") is a Docker/OCI registry proxy: clients pull a stable virtual tag (`myimage:current`) that DockVMap maps to a real upstream tag chosen per image. One binary runs the proxy (OCI Distribution API), the web server (REST API and embedded frontend) and a background worker, sharing one SQLite database and one registry HTTP client.
+DockVMap (Docker Virtual Mapper) is a Docker/OCI registry proxy: clients pull a stable virtual tag (`myimage:current`) that DockVMap maps to a real upstream tag chosen per image. One binary runs the proxy (OCI Distribution API), the web server (REST API and embedded frontend) and a background worker, sharing one SQLite database and one registry HTTP client.
 
 ## Principles
 
-A professional app that is useful, intuitive, secure and fast, without being over-engineered. These rules apply to anyone changing the project:
+These rules apply to every change:
 
-- **Useful, not a gimmick.** Every feature solves a real problem for someone running DockVMap. If its value isn't obvious, it doesn't ship.
+- **Useful.** Every feature solves a real problem for someone running DockVMap; one whose value isn't clear isn't added.
 - **Intuitive.** A feature is clear from the UI without the docs: plain wording, sensible defaults, errors that say what to do next.
 - **Secure by default.** Least privilege, read-only wherever possible, validate every input, never send or log secrets.
 - **Fast and light.** Nothing needless on hot paths; background work never touches the proxy request path. Measure changes that add load.
 - **A plain registry on the proxy port.** The proxy port speaks only the OCI Distribution API, as close to a standard registry as possible, so every client works unchanged. DockVMap's own endpoints go on the web port or a port of their own.
 - **Not over-engineered.** The simplest correct design. No options, layers or guards for needs or edge cases a homelab or small DevOps setup won't have.
 - **Reuse first.** Find the existing helper, component, style or test fixture before writing one. One rule lives in one place.
-- **Tidy and readable.** Clear names, small functions, no clever tricks, no dead code, no hacks: fix the cause, not the symptom. Remove what a change leaves unused in the same change.
+- **Tidy and readable.** Clear names, small functions, no dead code, and fix the cause of a problem, not the symptom. Remove what a change leaves unused in the same change.
 - **Respect the layers.** `store` → `service` → `web` / `proxy` on the backend; `lib/api` / `lib/stores` / `lib/services` on the frontend; the agent imports only `internal/agentapi` and the standard library.
 - **A live production app.** Config, API and database compatibility matter. Migrations are forward-only and come with a backup note; refactors keep behaviour identical.
-- **Match the surrounding code.** Same naming, idiom and formatting. Code clear enough to need few comments; where one helps, a single short line. No em dashes in UI, code, docs or commits.
-- **Verify honestly.** `make verify` plus end-to-end checks (headless browser at desktop and phone widths) on scratch data, never on real data or config. Failures are reported as they are.
+- **Match the surrounding code.** Same naming, idiom and formatting. Code clear enough to need few comments; where one helps, a single short line.
+- **Test your changes.** Run `make verify`, and check UI changes in a browser at desktop and phone widths, on scratch data, never on real data or config.
 
 ## Commands
 
@@ -174,10 +174,10 @@ Reads `/v2/_catalog` through the normal client (logins, options, bearer flow), f
 
 ### Hosts and the agent
 
-Visibility only: the agent reads Docker and answers, DockVMap polls, stores and compares. DockVMap always connects to the agent, never the other way, so a host network never needs a route back, and the agent has no write path to Docker.
+The agent reads Docker and answers, DockVMap polls, stores and compares. DockVMap always connects to the agent, never the other way, so a host network never needs a route back. The agent is read-only unless `DOCKVMAP_AGENT_ALLOW_CONTROL` is set on the host; then it starts, stops and restarts containers it reports, by ID. It never runs a command or path it was sent.
 
-- Pairing is mutual TLS 1.3 with pinned self-signed identities, no tokens. The agent adopts its first caller and refuses any other. An identity change is never accepted silently: someone clicks Trust new agent, and it's audited. One connection per poll, so the pin is checked every time.
-- The agent sends only Docker `GET`s with a 5s limit, below DockVMap's 10s, so a hung daemon shows as "Can't read Docker" instead of an offline host.
+- Pairing is mutual TLS 1.3 with pinned self-signed identities, no tokens. The agent pairs with its first caller and refuses any other. An identity change is never accepted silently: someone clicks Trust new agent, and it's audited. One connection per poll, so the pin is checked every time.
+- The agent reads Docker with a 5s limit, below DockVMap's 10s, so a hung daemon shows as "Can't read Docker" instead of an offline host. A container action gets `agentapi.ContainerActionTimeout` (90s, for long stop grace periods); DockVMap waits a little longer, and its action endpoint extends its own write deadline past the web server's 45s.
 - An unchanged report gets `304`. A changed one replaces the host's containers in one transaction; one with a Docker error keeps the last known containers. Bump `ProtocolVersion` only for an incompatible change.
 - Version status is computed on read, so a tag change shows on every host at once. A container is tracked when its image comes from `proxy_public_host`. Trap: the image ID counts as a digest, because on the containerd image store an image loses its `RepoDigests` once its tag moves.
 - A container on the proxy address whose name isn't a virtual image is tracked against the internal registry. It counts in its host's rollout, never in an image's.
@@ -190,7 +190,7 @@ Visibility only: the agent reads Docker and answers, DockVMap polls, stores and 
 DockVMap fronts one official `registry:3` on its stack network: names that aren't virtual images pass through to it, pushes included. The registry keeps storage, uploads and garbage collection; DockVMap adds TLS, token auth, an audit entry per push and a tag check after it. DockVMap never logs in to the registry, and config is the only switch: the UI can't change which registry is internal.
 
 - At startup one registry entry is kept marked internal: created, taken over by address, or moved to a new address, so the virtual images on it follow.
-- A virtual image's name refuses writes, except a virtual image on the internal repository of the same name, which passes writes through apart from a push of the virtual tag. Any other virtual image's `tags/list` answers only its virtual tag, so skopeo, Renovate and diun follow DockVMap's digest.
+- A virtual image's name refuses writes, except a virtual image on the internal repository of the same name, which passes writes through apart from a push of the virtual tag. Any other virtual image's `tags/list` answers only its virtual tag, so tools that list tags or track digests follow DockVMap's digest.
 - A push needs an address in `push_allowed_ips` when set and, with `proxy_auth` on, a token that can push. Either failing is `403`.
 - Pass-through traps: upload `Location`s are rewritten to relative paths, since the registry's own host isn't reachable; a registry `401` becomes a `502` without `WWW-Authenticate`, or Docker loops on a login the registry can't take; the client's `Authorization` never reaches the registry.
 - With the feature on, each request sets its own read deadline and moves it forward while upload data arrives, so a large layer finishes and a stalled one is cut off.
@@ -202,7 +202,7 @@ A follower is a headless read replica of what the proxy needs: registries with t
 
 - **State:** SQLite triggers on every replicated table bump one version row in the same transaction, only for replicated columns and real changes, so no write path can forget it and tag checks never wake followers. `TestReplicatedTablesHaveTriggers` enforces it.
 - **Sync:** a follower long-polls the version; when it moves, it gets the whole snapshot (about 100 bytes per image) and writes only the rows that differ. A snapshot from another cluster replaces the rows instead. Logins travel inside the pinned TLS connection and are re-encrypted with the follower's key.
-- **Safety, like MySQL:** a primary behind the follower, or from another cluster, stops it until `-resync`; it keeps serving meanwhile and never follows a primary backwards. A follower with data of its own also waits for `-resync`. The setup check covers only settings that change what the proxy serves, and only those both sides send, so a newer primary doesn't stop older followers. Registry deletes are probed rather than configured: deleting a manifest that can't exist answers `405` with deletes off and `404` with them on. A node that starts as a follower clears its own cluster ID, so if it later becomes a primary it starts a new cluster.
+- **Safety:** a primary behind the follower, or from another cluster, stops it until `-resync`; it keeps serving meanwhile and never follows a primary backwards. A follower with data of its own also waits for `-resync`. The setup check covers only settings that change what the proxy serves, and only those both sides send, so a newer primary doesn't stop older followers. Registry deletes are probed rather than configured: deleting a manifest that can't exist answers `405` with deletes off and `404` with them on. A node that starts as a follower clears its own cluster ID, so if it later becomes a primary it starts a new cluster.
 - **Registry copies:** every push or delete through DockVMap bumps a per-repository counter and is recorded for 30 days, in the background. A follower replays only what changed since its counter, and compares the whole repository when the history doesn't reach back. The first copy and a resync also take every repository in the primary's catalog, for images pushed before replication was on or around DockVMap. A virtual image on the internal registry keeps its old tag until the new content has arrived. Pending copies are recomputed from the counters at every start.
 - **Deletes:** registry content is deleted only by a replayed delete or a resync, never because something is missing, since a registry volume can be lost or restored apart from the database.
 - **Full compares are deep:** the first copy, a resync, a repository whose history was pruned, and the daily reconcile also check every child manifest and layer of a tag the follower already has, so a layer lost to garbage collection comes back. A running `registry:3` keeps reporting a removed blob until it restarts. The reconcile counts the tags the primary lacks (`extraTags`) and never deletes them.

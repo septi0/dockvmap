@@ -18,7 +18,7 @@
   {#if result}
     <p class="warning">
       <TriangleAlert size={16} strokeWidth={2} />
-      Copy "{result.label}" now - it won't be shown again.
+      Copy "{result.label}" now. It won't be shown again.
     </p>
 
     <div class="command-row">

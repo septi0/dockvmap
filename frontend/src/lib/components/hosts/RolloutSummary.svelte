@@ -14,7 +14,7 @@
     ofTotal && behind < rollout.total ? `${behind} of ${rollout.total} to redeploy` : `${behind} to redeploy`,
   );
   let title = $derived(
-    `${behind} of ${rollout.total} running containers don't run the version you chose yet`,
+    `${behind} of ${rollout.total} running containers aren't on the current version yet`,
   );
 </script>
 

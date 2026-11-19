@@ -39,7 +39,7 @@
 
   <CardBody {loading} {busy} hasError={!!error} empty={hosts.length === 0 && followers.length === 0 && distinct === 0}>
     {#snippet errorState()}
-      <CardErrorState title="Couldn’t load problems" {error} {onRetry} />
+      <CardErrorState title="Couldn't load problems" {error} {onRetry} />
     {/snippet}
 
     {#snippet emptyState()}
@@ -47,7 +47,7 @@
         tone="success"
         title="No problems"
         description={hasHosts
-          ? "Every host answers and nothing is failing."
+          ? "All hosts are online and nothing is failing."
           : "Nothing is failing."}
       >
         {#snippet icon()}<CircleCheck size={30} strokeWidth={1.5} />{/snippet}

@@ -48,7 +48,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	slog.Info("starting dockvmap agent", "version", version, "listen", cfg.Listen, "docker", cfg.DockerHost, "proxyOnly", cfg.ProxyOnly, "fingerprint", a.Fingerprint())
+	slog.Info("starting dockvmap agent", "version", version, "listen", cfg.Listen, "docker", cfg.DockerHost, "proxyOnly", cfg.ProxyOnly, "allowControl", cfg.AllowControl, "fingerprint", a.Fingerprint())
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err = a.Run(ctx)

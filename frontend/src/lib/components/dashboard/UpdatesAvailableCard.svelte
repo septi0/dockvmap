@@ -40,7 +40,7 @@
     empty={images.length + groups.length === 0}
   >
     {#snippet errorState()}
-      <CardErrorState title="Couldn’t load updates" {error} {onRetry} />
+      <CardErrorState title="Couldn't load updates" {error} {onRetry} />
     {/snippet}
 
     {#snippet emptyState()}

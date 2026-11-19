@@ -25,7 +25,7 @@
   import { errorMessage } from "../lib/api/client";
   import { toast } from "../lib/services/toast";
   import { capitalize, formatBytes, formatDate, formatRelativeTime, imageParts, shortDigest } from "../lib/utils/format";
-  import { formatPorts, redeployGroups } from "../lib/utils/hosts";
+  import { containerHref, formatPorts, redeployGroups } from "../lib/utils/hosts";
   import { createVisibilityPoller } from "../lib/utils/visibilityPoller";
   import type { HostConnection, HostContainer, HostDetails } from "../lib/api/types/hosts";
 
@@ -89,6 +89,7 @@
           host.info.cpus ? `${host.info.cpus} CPUs` : null,
           host.info.memoryBytes ? formatBytes(host.info.memoryBytes) : null,
           host.agentVersion ? `agent ${host.agentVersion}` : null,
+          host.containerControl ? "control on" : null,
           host.agentFingerprint ? shortDigest(host.agentFingerprint) : null,
         ].filter((fact): fact is string => !!fact)
       : [],
@@ -184,6 +185,11 @@
     load();
   }
 
+  function openContainer(event: MouseEvent, name: string) {
+    if ((event.target as HTMLElement).closest("a, button")) return;
+    push(containerHref(hostId, name));
+  }
+
   async function load() {
     const requestId = ++loadToken;
     error = null;
@@ -257,9 +263,9 @@
         <div class="title-row">
           <HardDrive size={20} strokeWidth={1.75} />
           <h1>{host.name}</h1>
-          <span class="host-status"><HostStatus {host} /></span>
+          <span class="title-status"><HostStatus {host} /></span>
         </div>
-        <p class="subtitle host-facts">
+        <p class="subtitle subtitle-facts">
           {#if host.lastSeenAt}
             <span title={formatDate(host.lastSeenAt)}
               >last seen {formatRelativeTime(host.lastSeenAt)}</span
@@ -284,7 +290,7 @@
         <p class="notice warning">
           <TriangleAlert size={16} strokeWidth={2} />
           <span class="notice-text"
-            >The agent at {host.address} isn't the one DockVMap adopted, so
+            >The agent at {host.address} isn't the one DockVMap paired with, so
             DockVMap stopped reading it. If you reset or reinstalled the agent,
             trust the new one.
             {#if hasContainers}This list is from before the change.{/if}</span
@@ -306,7 +312,7 @@
         <p class="notice">
           <span class="notice-text"
             >DockVMap hasn't reached the agent at {host.address} yet. Start the
-            agent on this host and allow that port from DockVMap; it's adopted on
+            agent on this host and allow that port from DockVMap; they pair at
             the next check.
             {#if host.pollError}<br />Last try: {host.pollError}{/if}</span
           >
@@ -413,10 +419,12 @@
                 </thead>
                 <tbody>
                   {#each containers as container (container.id)}
-                    <tr>
+                    <tr class="clickable" onclick={(event) => openContainer(event, container.name)}>
                       <td>
                         <span class="name-cell">
-                          <span class="container-name">{container.name}</span>
+                          <a class="row-link container-name" href={containerHref(hostId, container.name)} use:link
+                            >{container.name}</a
+                          >
                           {#if container.composeProject}
                             {@const project = container.composeProject}
                             <button
@@ -488,7 +496,7 @@
 <ConfirmDialog
   open={showTrustConfirm}
   title="Trust new agent"
-  message={`Trust the agent now running at ${host?.address ?? ""}? Do this only if you reset or reinstalled the agent on "${host?.name ?? ""}". DockVMap adopts whichever agent answers at that address.`}
+  message={`Trust the agent now running at ${host?.address ?? ""}? Do this only if you reset or reinstalled the agent on "${host?.name ?? ""}". DockVMap pairs with whichever agent answers at that address.`}
   confirmLabel="Trust"
   error={actionError}
   {submitting}
@@ -518,15 +526,6 @@
 />
 
 <style>
-  .host-status {
-    margin-left: var(--space-2);
-    font-size: 0.875rem;
-  }
-
-  .host-facts {
-    font-size: 0.875rem;
-  }
-
   .notice {
     margin-bottom: var(--space-4);
   }

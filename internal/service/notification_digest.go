@@ -84,7 +84,7 @@ func tagChangesDigest(events []model.TagNotificationEvent) tagDigest {
 	heading := "Tag changes for " + imageCount(len(images))
 
 	return tagDigest{
-		Subject:  "dockvmap: tag changes for " + imageCount(len(images)),
+		Subject:  "DockVMap: tag changes for " + imageCount(len(images)),
 		Heading:  heading,
 		Sections: sections,
 	}
@@ -209,7 +209,7 @@ func (d tagDigest) render() (textBody, htmlBody string) {
 		}
 	}
 
-	text.WriteString("\nThis was detected automatically by dockvmap's tag refresh.")
+	text.WriteString("\nSent by DockVMap after a scheduled tag check.")
 
 	var buf strings.Builder
 

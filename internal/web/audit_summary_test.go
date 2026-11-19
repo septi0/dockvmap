@@ -19,6 +19,7 @@ func TestAuditSummary(t *testing.T) {
 		{service.AuditTypeImageCreated, `{"name":"redis","registry":"docker.io","repository":"library/redis","tag":"8.0.2"}`, "redis: docker.io/library/redis:8.0.2"},
 		{service.AuditTypeHostUpdated, `{"name":"nas-2","oldName":"nas","address":"10.0.0.5:9002","oldAddress":"10.0.0.5:9002"}`, "nas → nas-2"},
 		{service.AuditTypeHostUpdated, `{"name":"nas","oldName":"nas","address":"10.0.0.6:9002","oldAddress":"10.0.0.5:9002"}`, "nas"},
+		{service.AuditTypeContainerRestarted, `{"name":"shop-web-1","host":"nas"}`, "shop-web-1 on nas"},
 		{service.AuditTypeProxyTokenCreated, `{"label":"ci-runner","canPush":true}`, "ci-runner (can push)"},
 		{service.AuditTypeImagePushed, `{"repository":"team/web","tag":"v3","token":"ci"}`, "team/web:v3"},
 		{service.AuditTypeManifestDeleted, `{"repository":"team/web","reference":"sha256:` + "0000000000000000000000000000000000000000000000000000000000000000" + `"}`, "team/web@sha256:0000000000000000000000000000000000000000000000000000000000000000"},

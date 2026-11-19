@@ -201,7 +201,7 @@
       <div class="auth-status">
         <span class="muted">
           {#if !isEdit}
-            Anonymous - no authentication
+            Anonymous: no authentication
           {:else if registry?.authenticationConfigured}
             Authentication is configured.
           {:else}

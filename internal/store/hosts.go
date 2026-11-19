@@ -20,7 +20,7 @@ var (
 const hostSelect = `
 	SELECT h.id, h.name, h.address, h.agent_fingerprint, h.created_at, h.last_seen_at, h.poll_error, h.poll_error_kind,
 		h.agent_version, h.protocol_version, h.hostname, h.docker_version, h.os, h.architecture, h.cpus, h.memory_bytes,
-		h.docker_error, h.report_fingerprint,
+		h.docker_error, h.report_fingerprint, h.container_control,
 		(SELECT COUNT(*) FROM host_containers c WHERE c.host_id = h.id AND c.state = 'running'),
 		(SELECT COUNT(*) FROM host_containers c WHERE c.host_id = h.id AND c.state <> 'running'),
 		(SELECT COUNT(DISTINCT c.compose_project) FROM host_containers c WHERE c.host_id = h.id)
@@ -30,7 +30,7 @@ const hostSelect = `
 const hostContainerSelect = `
 	SELECT host_id, container_id, name, image, image_host, image_repository, image_tag, image_digest,
 		running_digests, ref_digests, state, health, exit_code, compose_project, compose_service,
-		compose_working_dir, created_at, started_at, finished_at, ports
+		compose_working_dir, created_at, started_at, finished_at, ports, restart_policy, restart_count
 	FROM host_containers
 `
 
@@ -39,7 +39,7 @@ func scanHost(row rowScanner, host *model.Host) error {
 		&host.ID, &host.Name, &host.Address, &host.AgentFingerprint, &host.CreatedAt, &host.LastSeenAt, &host.PollError,
 		&host.PollErrorKind, &host.AgentVersion, &host.ProtocolVersion, &host.Info.Hostname, &host.Info.DockerVersion,
 		&host.Info.OS, &host.Info.Architecture, &host.Info.CPUs, &host.Info.MemoryBytes, &host.DockerError,
-		&host.ReportFingerprint, &host.RunningContainers, &host.StoppedContainers, &host.Stacks,
+		&host.ReportFingerprint, &host.ContainerControl, &host.RunningContainers, &host.StoppedContainers, &host.Stacks,
 	)
 }
 
@@ -51,6 +51,7 @@ func scanHostContainer(row rowScanner, container *model.HostContainer) error {
 		&container.ImageRepository, &container.ImageTag, &container.ImageDigest, &runningDigests, &refDigests,
 		&container.State, &container.Health, &container.ExitCode, &container.ComposeProject,
 		&container.ComposeService, &container.ComposeWorkingDir, &container.CreatedAt, &container.StartedAt, &container.FinishedAt, &ports,
+		&container.RestartPolicy, &container.RestartCount,
 	)
 
 	if err != nil {
@@ -234,9 +235,9 @@ func (s *Store) RecordHostDockerError(ctx context.Context, id int64, snapshot mo
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE hosts
 		SET last_seen_at = ?, agent_version = ?, protocol_version = ?, docker_error = ?, report_fingerprint = ?,
-			poll_error = NULL, poll_error_kind = NULL
+			container_control = ?, poll_error = NULL, poll_error_kind = NULL
 		WHERE id = ?
-	`, seenAt, snapshot.AgentVersion, snapshot.ProtocolVersion, snapshot.DockerError, snapshot.Fingerprint, id)
+	`, seenAt, snapshot.AgentVersion, snapshot.ProtocolVersion, snapshot.DockerError, snapshot.Fingerprint, snapshot.Control, id)
 
 	if err != nil {
 		return fmt.Errorf("recording host %d docker error: %w", id, err)
@@ -260,10 +261,10 @@ func (s *Store) ReplaceHostSnapshot(ctx context.Context, id int64, snapshot mode
 		UPDATE hosts
 		SET last_seen_at = ?, agent_version = ?, protocol_version = ?, hostname = ?, docker_version = ?,
 			os = ?, architecture = ?, cpus = ?, memory_bytes = ?, docker_error = ?, report_fingerprint = ?,
-			poll_error = NULL, poll_error_kind = NULL
+			container_control = ?, poll_error = NULL, poll_error_kind = NULL
 		WHERE id = ?
 	`, seenAt, snapshot.AgentVersion, snapshot.ProtocolVersion, info.Hostname, info.DockerVersion,
-		info.OS, info.Architecture, info.CPUs, info.MemoryBytes, snapshot.DockerError, snapshot.Fingerprint, id)
+		info.OS, info.Architecture, info.CPUs, info.MemoryBytes, snapshot.DockerError, snapshot.Fingerprint, snapshot.Control, id)
 
 	if err != nil {
 		return fmt.Errorf("updating host %d: %w", id, err)
@@ -281,8 +282,8 @@ func (s *Store) ReplaceHostSnapshot(ctx context.Context, id int64, snapshot mode
 		INSERT INTO host_containers (
 			host_id, container_id, name, image, image_host, image_repository, image_tag, image_digest,
 			running_digests, ref_digests, state, health, exit_code, compose_project, compose_service,
-			compose_working_dir, created_at, started_at, finished_at, ports
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			compose_working_dir, created_at, started_at, finished_at, ports, restart_policy, restart_count
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`)
 
 	if err != nil {
@@ -296,6 +297,7 @@ func (s *Store) ReplaceHostSnapshot(ctx context.Context, id int64, snapshot mode
 			id, c.ContainerID, c.Name, c.Image, c.ImageHost, c.ImageRepository, c.ImageTag, c.ImageDigest,
 			marshalList(c.RunningDigests), marshalList(c.RefDigests), c.State, c.Health, c.ExitCode,
 			c.ComposeProject, c.ComposeService, c.ComposeWorkingDir, c.CreatedAt, c.StartedAt, c.FinishedAt, marshalList(c.Ports),
+			c.RestartPolicy, c.RestartCount,
 		)
 
 		if err != nil {

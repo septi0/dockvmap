@@ -28,9 +28,12 @@ var containerHealthStates = []string{"", "healthy", "unhealthy", "starting"}
 
 var portTypes = []string{"tcp", "udp", "sctp"}
 
+var restartPolicies = []string{"", "no", "always", "unless-stopped", "on-failure"}
+
 type agentDialer interface {
 	Adopt(ctx context.Context, address, pinned string) (agentapi.Adoption, string, error)
 	Snapshot(ctx context.Context, address, pinned, fingerprint, proxyHost string) (*agentapi.Report, error)
+	ContainerAction(ctx context.Context, address, pinned, proxyHost, id, action string) error
 }
 
 func (h *Hosts) PollAll(ctx context.Context) (int, error) {
@@ -121,7 +124,7 @@ func (h *Hosts) poll(ctx context.Context, id int64, maxAge, timeout time.Duratio
 			return err
 		}
 
-		slog.Info("adopted host agent", "host", host.Name, "address", host.Address, "fingerprint", adopted)
+		slog.Info("paired with host agent", "host", host.Name, "address", host.Address, "fingerprint", adopted)
 	}
 
 	if err == nil {
@@ -294,6 +297,7 @@ func snapshotFromReport(report agentapi.Report) (model.HostSnapshot, error) {
 		ProtocolVersion: report.ProtocolVersion,
 		Info:            hostInfo(report.Host),
 		DockerError:     optional(report.DockerError),
+		Control:         report.Control,
 		Containers:      make([]model.HostContainer, 0, len(report.Containers)),
 		Fingerprint:     report.Fingerprint,
 	}
@@ -349,6 +353,8 @@ func validateContainer(c agentapi.Container) error {
 		return fmt.Errorf("%w: container %q field longer than %d characters", ErrInvalidAgentReport, c.Name, agentapi.MaxTextLength)
 	case c.Created < 0 || c.StartedAt < 0 || c.FinishedAt < 0:
 		return fmt.Errorf("%w: container %q has a negative time", ErrInvalidAgentReport, c.Name)
+	case !slices.Contains(restartPolicies, c.RestartPolicy) || c.RestartCount < 0:
+		return fmt.Errorf("%w: container %q has an invalid restart policy or count", ErrInvalidAgentReport, c.Name)
 	case len(c.Ports) > maxPortsPerContainer:
 		return fmt.Errorf("%w: container %q has more than %d ports", ErrInvalidAgentReport, c.Name, maxPortsPerContainer)
 	}
@@ -408,6 +414,8 @@ func hostContainer(c agentapi.Container, digests map[string][]string) model.Host
 		ComposeProject:    optional(c.ComposeProject),
 		ComposeService:    optional(c.ComposeService),
 		ComposeWorkingDir: optional(c.ComposeWorkingDir),
+		RestartPolicy:     optional(c.RestartPolicy),
+		RestartCount:      c.RestartCount,
 	}
 
 	if c.RefImageID != "" && c.RefImageID != c.ImageID {

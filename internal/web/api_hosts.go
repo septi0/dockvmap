@@ -2,11 +2,15 @@ package web
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/septi0/dockvmap/internal/service"
 )
+
+const containerActionMargin = 15 * time.Second
 
 func (w *Web) apiListHosts(rw http.ResponseWriter, r *http.Request) {
 	hosts, err := w.hosts.List(r.Context(), w.proxyTarget(r))
@@ -105,6 +109,26 @@ func (w *Web) apiTrustHostAgent(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	apiJSON(rw, http.StatusOK, map[string]string{"status": "trusted"})
+}
+
+func (w *Web) apiContainerAction(rw http.ResponseWriter, r *http.Request) {
+	id, ok := parseHostID(rw, r)
+	if !ok {
+		return
+	}
+
+	deadline := time.Now().Add(service.ContainerActionTimeout + containerActionMargin)
+
+	if err := http.NewResponseController(rw).SetWriteDeadline(deadline); err != nil {
+		slog.Warn("extending the write deadline for a container action failed", "error", err)
+	}
+
+	if err := w.hosts.ContainerAction(r.Context(), id, r.PathValue("containerId"), r.PathValue("action")); err != nil {
+		apiServiceError(rw, err)
+		return
+	}
+
+	apiJSON(rw, http.StatusOK, map[string]string{"status": "done"})
 }
 
 func (w *Web) apiGetImageHosts(rw http.ResponseWriter, r *http.Request) {

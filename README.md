@@ -22,17 +22,17 @@ DockVMap sits between your Docker clients and a real registry (Docker Hub, GHCR,
 docker pull dockvmap.local/myapp:current
 ```
 
-`current` isn't a real tag upstream. It's a pointer DockVMap keeps, and you choose in the web UI which real tag (`myapp:1.4.2`, say) it resolves to. Clients never change what they pull; you change what they get.
+`current` isn't a real tag upstream. It's a pointer DockVMap keeps, and you choose in the web UI which real tag (`myapp:1.4.2`, say) it resolves to.
 
-Tools that list tags, like skopeo, crane, Renovate or diun, see only the virtual tag, so tracking the digest of `myapp:current` tells them when you move it.
+Tools that list tags or track digests see only the virtual tag, so tracking the digest of `myapp:current` tells them when you move it.
 
 <p align="center">
-  <img src="docs/screenshots/flow.png" width="800" alt="DockVMap request flow: client pulls a virtual tag, DockVMap resolves it via the configured mapping, fetches the real image from the upstream registry, and returns it to the client">
+  <img src="docs/screenshots/flow.png" width="800" alt="DockVMap request flow: a client pulls a virtual tag, DockVMap resolves it to the real tag you chose, fetches that image from the upstream registry, and returns it to the client">
 </p>
 
 ### Why
 
-`:latest` moves under you with no warning and no record. Pinning a version everywhere turns every rollout into a find-and-replace across configs. DockVMap gives clients one fixed reference and you full control over what it resolves to, with a history of every change.
+`:latest` can change at any time, with no record of what changed. Pinning a version everywhere turns every rollout into a find-and-replace across configs. With DockVMap, clients use one fixed reference, you decide what it resolves to, and every change is recorded.
 
 ## Screenshots
 
@@ -60,7 +60,7 @@ Tools that list tags, like skopeo, crane, Renovate or diun, see only the virtual
 - **Pinning**: keep an image on its tag; tags are still checked, but no update is flagged.
 - **Tag and digest history**: every tag a virtual tag pointed to, and the digest behind the current one, so a republished tag is noticed.
 - **Pull tracking**: when each image was last pulled and which tag clients got, and when each proxy token was last used.
-- **Hosts**: a small read-only agent shows what runs on each Docker host and which containers need a redeploy. See [Hosts and the agent](#hosts-and-the-agent).
+- **Hosts**: a small agent shows what runs on each Docker host and which containers need a redeploy, and can start, stop and restart them if you turn that on. See [Hosts and the agent](#hosts-and-the-agent).
 - **Registry browsing**: browse a registry's repositories and tags, and add a virtual image in one click. See [Browse a registry](#browse-a-registry).
 - **Internal registry**: push and pull your own images through the same address, with the official `registry:3` behind DockVMap. See [Internal registry](#internal-registry).
 - **Replication**: read-only followers serve pulls from a copy of the primary, as a failover standby or a read replica at another site. See [Replication and follower mode](#replication-and-follower-mode).
@@ -114,7 +114,7 @@ Otherwise anything that reaches `:8080` directly can fake `X-Forwarded-For`, whi
 
 ## Hosts and the agent
 
-See which containers run on each Docker host, and whether those pulled through DockVMap run the version you chose. A small agent on each host reads Docker, and DockVMap connects to it. The agent never connects anywhere and never changes anything, so only DockVMap needs a firewall rule to reach your hosts.
+See which containers run on each Docker host, and whether those pulled through DockVMap run the version you chose. A small agent on each host reads Docker, and DockVMap connects to it. The agent never connects anywhere and only reads, unless you turn on [container control](#container-control), so only DockVMap needs a firewall rule to reach your hosts.
 
 ### Setup
 
@@ -136,16 +136,17 @@ The first DockVMap to reach an agent pairs with it: both sides keep each other's
 |---|---|---|
 | `DOCKVMAP_AGENT_LISTEN` | `:9002` | Address the agent listens on. |
 | `DOCKVMAP_AGENT_PROXY_ONLY` | `false` | Report only containers whose image comes through DockVMap. Needs [`proxy_public_host`](#networking) set on DockVMap. |
+| `DOCKVMAP_AGENT_ALLOW_CONTROL` | `false` | Let DockVMap start, stop and restart the containers this agent reports. See [Container control](#container-control). |
 | `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker to read: a `unix://` socket, or `tcp://` to a socket proxy. |
 | `DOCKVMAP_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 
 Mount a volume at `/data` for the agent's state. The agent logs its fingerprint at startup, to compare with the one on the host's page.
 
-A socket mounted `:ro` still allows everything. For strictly read-only access, put a socket proxy in front, like [tecnativa/docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with `CONTAINERS=1 IMAGES=1 INFO=1 EVENTS=1 VERSION=1`, and set `DOCKER_HOST: tcp://socket-proxy:2375`. The sample compose file shows how.
+A socket mounted `:ro` still allows everything. If you put a proxy in front of the socket to limit what the agent can do, it needs `GET` on `/version`, `/info`, `/events`, `/containers` and `/images`, and with container control on, `POST` on `/containers/{id}/start`, `/stop` and `/restart`.
 
 ### What it reports
 
-The host (hostname, OS, architecture, CPUs, memory, Docker version) and each container (name, image, state, health, exit code, compose project and folder, times and published ports). Never environment variables, mounts, other labels or logs.
+The host (hostname, OS, architecture, CPUs, memory, Docker version) and each container (name, image, state, health, exit code, restart policy and count, compose project and folder, times and published ports). Never environment variables, mounts, other labels or logs.
 
 DockVMap checks every agent every [`agents_poll_interval`](#core) (30s), and live while a host's page is open. A host that misses 3 checks shows as Offline, with its last known containers.
 
@@ -153,9 +154,18 @@ DockVMap checks every agent every [`agents_poll_interval`](#core) (30s), and liv
 
 A container whose image comes through DockVMap, like `dockvmap.local:5000/myapp:current`, is matched to its virtual image by digest, so set [`proxy_public_host`](#networking) to the address clients pull from. One that doesn't run the version you chose shows **Needs a redeploy to run 1.4.2**.
 
-The dashboard's To redeploy card lists those containers per stack, with a command to run on that host, like `cd /srv/shop && docker compose pull web api && docker compose up -d web api`. The counts ("2 of 5 to redeploy") refresh by themselves, so you can watch a deploy reach every host. Hosts that are offline or can't read Docker are shown as left out.
+The dashboard's To redeploy card lists those containers per stack, with a command to run on that host, like `cd /srv/shop && docker compose pull web api && docker compose up -d web api`. The counts ("2 of 5 to redeploy") update as each host is redeployed. Hosts that are offline or can't read Docker are shown as left out.
 
 "Crashed" counts containers that keep restarting or crashed in the last 7 days; exit codes 137 and 143 come from a normal `docker stop` and don't count.
+
+### Container control
+
+Set `DOCKVMAP_AGENT_ALLOW_CONTROL: "true"` on an agent to start, stop and restart its containers from DockVMap: click a container on the host's page. It's off by default, and only the agent's own setting turns it on. The host's page shows "control on" for agents that allow it.
+
+- Anyone who can log in to DockVMap can then stop containers on that host, including DockVMap or the agent if they run there.
+- Stop waits for the container's own grace period, like `docker stop`, up to 90 seconds.
+- The agent acts only on containers it reports, so with `DOCKVMAP_AGENT_PROXY_ONLY` only those pulled through DockVMap can be controlled.
+- Every action is in DockVMap's audit log and the agent's log.
 
 ### Limits
 
@@ -168,7 +178,7 @@ The dashboard's To redeploy card lists those containers per stack, with a comman
 
 ## Browse a registry
 
-Registries that list their repositories (`/v2/_catalog`), like `registry:3` or the internal registry, get a Browse icon on Registries; Docker Hub and GHCR don't list theirs. Browse shows up to 1000 repositories, opens a repository's tags in families, and **Add virtual image** starts the wizard filled in. Browsing never changes the registry. It uses the registry's saved login, and some registries list only for some accounts (Harbor: admins only).
+Registries that list their repositories (`/v2/_catalog`), like `registry:3` or the internal registry, get a Browse icon on Registries; Docker Hub and GHCR don't list theirs. Browse shows up to 1000 repositories, opens a repository's tags in families, and **Add virtual image** starts the wizard filled in. Browsing never changes the registry. It uses the registry's saved login, and some registries list repositories only for some accounts.
 
 ## Internal registry
 
@@ -235,7 +245,7 @@ A follower has no web UI: its web port answers only health checks and a page nam
 - The follower connects to the primary's replication port and gets each change within about a second. The connection uses TLS with the primary's identity pinned in the token, so there's no certificate to manage.
 - Pushes and deletes through DockVMap are copied to the follower's registry, with every platform and only the layers it lacks. A virtual tag moves only once its image has arrived.
 - A daily reconcile copies whatever the follower lacks, missing layers included, and counts the tags the primary doesn't have as `extraTags`, without deleting them. Deletes happen only when the primary recorded them, or on `dockvmap -resync`.
-- Pulls on a follower are reported to the primary every minute, so "last pulled" stays true. Accounts, the audit log, hosts, tag history and tag checks exist only on the primary.
+- Pulls on a follower are reported to the primary every minute, so "last pulled" stays accurate. Accounts, the audit log, hosts, tag history and tag checks exist only on the primary.
 
 ### Setup
 
@@ -258,7 +268,7 @@ A follower has no web UI: its web port answers only health checks and a page nam
      token: dvmr1-…
    ```
 
-4. Start it. It copies everything by itself. The primary's **System › Replication** page lists it by its IP with its progress; click it for details or to give it a name.
+4. Start it. It copies everything from the primary. The primary's **System › Replication** page lists it by its IP with its progress; click it for details or to give it a name.
 
 The follower must match the primary's `virtual_tag`, `proxy_auth.enabled`, `tls.enabled`, `internal_registry.enabled` and its registry's `REGISTRY_STORAGE_DELETE_ENABLED`; otherwise it stops syncing and names the setting.
 

@@ -44,6 +44,10 @@ const (
 	AuditTypeHostAgentTrusted = "HOST_AGENT_TRUSTED"
 	AuditTypeHostDeleted      = "HOST_DELETED"
 
+	AuditTypeContainerStarted   = "CONTAINER_STARTED"
+	AuditTypeContainerStopped   = "CONTAINER_STOPPED"
+	AuditTypeContainerRestarted = "CONTAINER_RESTARTED"
+
 	AuditTypeImagePushed     = "IMAGE_PUSHED"
 	AuditTypeManifestDeleted = "MANIFEST_DELETED"
 
@@ -87,6 +91,10 @@ var AuditTypes = []string{
 	AuditTypeHostUpdated,
 	AuditTypeHostAgentTrusted,
 	AuditTypeHostDeleted,
+
+	AuditTypeContainerStarted,
+	AuditTypeContainerStopped,
+	AuditTypeContainerRestarted,
 
 	AuditTypeImagePushed,
 	AuditTypeManifestDeleted,

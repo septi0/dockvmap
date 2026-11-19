@@ -36,7 +36,7 @@
 
       toast.success(
         res.status === "running"
-          ? "Refresh started - running in the background."
+          ? "Refresh started. It runs in the background."
           : "Tags refreshed.",
       );
     } catch (err) {

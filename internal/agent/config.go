@@ -13,11 +13,12 @@ import (
 const defaultDockerHost = "unix:///var/run/docker.sock"
 
 type Config struct {
-	Listen     string
-	DataPath   string
-	ProxyOnly  bool
-	DockerHost string
-	LogLevel   slog.Level
+	Listen       string
+	DataPath     string
+	ProxyOnly    bool
+	AllowControl bool
+	DockerHost   string
+	LogLevel     slog.Level
 }
 
 func LoadConfig(getenv func(string) string) (Config, error) {
@@ -33,12 +34,12 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		return cfg, fmt.Errorf("DOCKVMAP_AGENT_LISTEN must be an address like :%s or 0.0.0.0:%s, got %q", agentapi.DefaultPort, agentapi.DefaultPort, cfg.Listen)
 	}
 
-	if raw := strings.TrimSpace(getenv("DOCKVMAP_AGENT_PROXY_ONLY")); raw != "" {
-		var err error
+	if err := boolSetting(getenv, "DOCKVMAP_AGENT_PROXY_ONLY", &cfg.ProxyOnly); err != nil {
+		return cfg, err
+	}
 
-		if cfg.ProxyOnly, err = strconv.ParseBool(raw); err != nil {
-			return cfg, fmt.Errorf("DOCKVMAP_AGENT_PROXY_ONLY must be true or false, got %q", raw)
-		}
+	if err := boolSetting(getenv, "DOCKVMAP_AGENT_ALLOW_CONTROL", &cfg.AllowControl); err != nil {
+		return cfg, err
 	}
 
 	cfg.DockerHost = strings.TrimSpace(getenv("DOCKER_HOST"))
@@ -54,4 +55,22 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+func boolSetting(getenv func(string) string, name string, target *bool) error {
+	raw := strings.TrimSpace(getenv(name))
+
+	if raw == "" {
+		return nil
+	}
+
+	value, err := strconv.ParseBool(raw)
+
+	if err != nil {
+		return fmt.Errorf("%s must be true or false, got %q", name, raw)
+	}
+
+	*target = value
+
+	return nil
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/septi0/dockvmap/internal/service"
 )
 
-const errCredentialEncryptionNotConfiguredMsg = "registry credential encryption is not configured on the server - set credential_encryption_key in config.yaml"
+const errCredentialEncryptionNotConfiguredMsg = "registry credential encryption is not configured; set credential_encryption_key in config"
 
 func (w *Web) apiListRegistries(rw http.ResponseWriter, r *http.Request) {
 	registries, err := w.registries.List(r.Context())

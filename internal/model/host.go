@@ -27,6 +27,7 @@ type Host struct {
 	Info                HostInfo
 	DockerError         *string
 	ReportFingerprint   *string
+	ContainerControl    *bool
 	RunningContainers   int
 	StoppedContainers   int
 	Stacks              int
@@ -57,6 +58,7 @@ type HostSnapshot struct {
 	ProtocolVersion int
 	Info            HostInfo
 	DockerError     *string
+	Control         *bool
 	Containers      []HostContainer
 	Fingerprint     string
 }
@@ -82,6 +84,8 @@ type HostContainer struct {
 	StartedAt         *time.Time
 	FinishedAt        *time.Time
 	Ports             []ContainerPort
+	RestartPolicy     *string
+	RestartCount      int
 	Tracking          *ContainerTracking
 	RecentlyCrashed   bool
 }

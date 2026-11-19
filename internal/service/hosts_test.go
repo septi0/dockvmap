@@ -32,6 +32,8 @@ type fakeAgent struct {
 	snapshots       int
 	notModified     int
 	proxyHost       string
+	actions         []string
+	actionErr       error
 }
 
 type fakeAgents struct {
@@ -101,6 +103,25 @@ func (f *fakeAgents) Snapshot(_ context.Context, address, pinned, fingerprint, p
 	report := *agent.report
 
 	return &report, nil
+}
+
+func (f *fakeAgents) ContainerAction(_ context.Context, address, pinned, _, id, action string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	agent, err := f.get(address, pinned)
+
+	if err != nil {
+		return err
+	}
+
+	if agent.actionErr != nil {
+		return agent.actionErr
+	}
+
+	agent.actions = append(agent.actions, action+" "+id)
+
+	return nil
 }
 
 func (f *fakeAgents) agent(address string) *fakeAgent {

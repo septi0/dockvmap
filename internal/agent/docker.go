@@ -13,6 +13,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/septi0/dockvmap/internal/agentapi"
 )
 
 const (
@@ -129,8 +131,13 @@ func (d *dockerClient) images(ctx context.Context) ([]dockerImage, error) {
 
 func (d *dockerClient) containerDetails(ctx context.Context, id string) (containerDetails, bool, error) {
 	var container struct {
-		Config struct{ Image string }
-		State  struct {
+		Name         string
+		RestartCount int
+		Config       struct{ Image string }
+		HostConfig   struct {
+			RestartPolicy struct{ Name string }
+		}
+		State struct {
 			StartedAt  string
 			FinishedAt string
 			ExitCode   int
@@ -150,11 +157,32 @@ func (d *dockerClient) containerDetails(ctx context.Context, id string) (contain
 	}
 
 	return containerDetails{
-		image:      container.Config.Image,
-		startedAt:  unixSeconds(container.State.StartedAt),
-		finishedAt: unixSeconds(container.State.FinishedAt),
-		exitCode:   container.State.ExitCode,
+		name:          strings.TrimPrefix(container.Name, "/"),
+		image:         container.Config.Image,
+		startedAt:     unixSeconds(container.State.StartedAt),
+		finishedAt:    unixSeconds(container.State.FinishedAt),
+		exitCode:      container.State.ExitCode,
+		restartPolicy: container.HostConfig.RestartPolicy.Name,
+		restartCount:  container.RestartCount,
 	}, true, nil
+}
+
+func (d *dockerClient) containerAction(ctx context.Context, id, action string) error {
+	version, err := d.apiVersion(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	err = d.request(ctx, http.MethodPost, "/v"+version+"/containers/"+id+"/"+action, nil, agentapi.ContainerActionTimeout, nil)
+
+	var statusErr *dockerStatusError
+
+	if errors.As(err, &statusErr) && statusErr.message != "" {
+		return errors.New(statusErr.message)
+	}
+
+	return err
 }
 
 func (d *dockerClient) imageID(ctx context.Context, ref string) (string, error) {
@@ -230,7 +258,7 @@ func (d *dockerClient) apiVersion(ctx context.Context) (string, error) {
 		MinAPIVersion string
 	}
 
-	if err := d.request(ctx, "/version", nil, &versions); err != nil {
+	if err := d.request(ctx, http.MethodGet, "/version", nil, dockerRequestTimeout, &versions); err != nil {
 		return "", err
 	}
 
@@ -250,14 +278,14 @@ func (d *dockerClient) get(ctx context.Context, path string, query url.Values, o
 		return err
 	}
 
-	return d.request(ctx, "/v"+version+path, query, out)
+	return d.request(ctx, http.MethodGet, "/v"+version+path, query, dockerRequestTimeout, out)
 }
 
-func (d *dockerClient) request(ctx context.Context, path string, query url.Values, out any) error {
-	ctx, cancel := context.WithTimeout(ctx, dockerRequestTimeout)
+func (d *dockerClient) request(ctx context.Context, method, path string, query url.Values, timeout time.Duration, out any) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.base+path, nil)
+	req, err := http.NewRequestWithContext(ctx, method, d.base+path, nil)
 
 	if err != nil {
 		return err
@@ -267,17 +295,25 @@ func (d *dockerClient) request(ctx context.Context, path string, query url.Value
 
 	resp, err := d.http.Do(req)
 
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("the Docker daemon at %s didn't answer within %s", d.host, timeout)
+	}
+
 	if err != nil {
 		return d.describe(err)
 	}
 
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode >= http.StatusMultipleChoices && resp.StatusCode != http.StatusNotModified {
 		var body struct{ Message string }
 		_ = json.NewDecoder(resp.Body).Decode(&body)
 
 		return &dockerStatusError{path: path, status: resp.StatusCode, message: body.Message}
+	}
+
+	if out == nil {
+		return nil
 	}
 
 	return json.NewDecoder(resp.Body).Decode(out)
@@ -288,10 +324,6 @@ func (d *dockerClient) describe(err error) error {
 
 	if errors.As(err, &urlErr) {
 		err = urlErr.Err
-	}
-
-	if errors.Is(err, context.DeadlineExceeded) {
-		return fmt.Errorf("the Docker daemon at %s didn't answer within %s", d.host, dockerRequestTimeout)
 	}
 
 	hint := ""

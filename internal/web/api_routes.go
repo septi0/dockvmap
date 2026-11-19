@@ -172,6 +172,7 @@ func (w *Web) registerAPIRoutes(mux *http.ServeMux) {
 	})
 
 	mux.HandleFunc("/hosts/{id}/trust-agent", apiMethod(http.MethodPost, w.apiTrustHostAgent))
+	mux.HandleFunc("/hosts/{id}/containers/{containerId}/{action}", apiMethod(http.MethodPost, w.apiContainerAction))
 
 	mux.HandleFunc("/images", func(rw http.ResponseWriter, r *http.Request) {
 		switch r.Method {

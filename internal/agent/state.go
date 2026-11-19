@@ -45,7 +45,7 @@ func loadIdentity(dataPath string) (tls.Certificate, error) {
 	identity, err := agentapi.ParseIdentity(data)
 
 	if err != nil {
-		return tls.Certificate{}, fmt.Errorf("reading the agent identity %s; delete it to create a new one and adopt the agent again: %w", path, err)
+		return tls.Certificate{}, fmt.Errorf("reading the agent identity %s; delete it to create a new one and pair the agent again: %w", path, err)
 	}
 
 	return identity, nil
@@ -65,7 +65,7 @@ func loadPairing(dataPath string) (pairing, error) {
 	}
 
 	if err := json.Unmarshal(data, &paired); err != nil {
-		return paired, fmt.Errorf("reading the pairing %s; delete it to let DockVMap adopt the agent again: %w", filepath.Join(dataPath, pairingFile), err)
+		return paired, fmt.Errorf("reading the pairing %s; delete it to let DockVMap pair with the agent again: %w", filepath.Join(dataPath, pairingFile), err)
 	}
 
 	return paired, nil

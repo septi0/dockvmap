@@ -27,6 +27,7 @@ type auditFields struct {
 	Reference  string `json:"reference"`
 	Label      string `json:"label"`
 	Address    string `json:"address"`
+	Host       string `json:"host"`
 	CanPush    bool   `json:"canPush"`
 	Username   string `json:"username"`
 }
@@ -75,6 +76,9 @@ func auditSummary(entry model.AuditLog) string {
 	case service.AuditTypeImageDeleted, service.AuditTypeImageGroupCreated, service.AuditTypeImageGroupDeleted,
 		service.AuditTypeHostCreated, service.AuditTypeHostAgentTrusted, service.AuditTypeHostDeleted:
 		return f.Name
+
+	case service.AuditTypeContainerStarted, service.AuditTypeContainerStopped, service.AuditTypeContainerRestarted:
+		return f.Name + " on " + f.Host
 
 	case service.AuditTypeRegistryCreated, service.AuditTypeRegistryUpdated, service.AuditTypeRegistryDeleted:
 		return f.Registry

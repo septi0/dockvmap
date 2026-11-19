@@ -23,7 +23,7 @@
       return {
         label: "Agent identity changed",
         tone: "failed",
-        title: `The agent at ${host.address} isn't the one DockVMap adopted. If you reset or reinstalled it, trust the new agent on this host's page.`,
+        title: `The agent at ${host.address} isn't the one DockVMap paired with. If you reset or reinstalled it, trust the new agent on this host's page.`,
       };
     }
 
@@ -41,7 +41,7 @@
         tone: "stopped",
         title: host.pollError
           ? `Can't reach the agent at ${host.address}: ${host.pollError}`
-          : `Start the agent on this host. DockVMap adopts it at ${host.address}.`,
+          : `Start the agent on this host. DockVMap pairs with it at ${host.address}.`,
       };
     }
 

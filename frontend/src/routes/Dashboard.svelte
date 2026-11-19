@@ -12,7 +12,7 @@
   import ProxyActivityCard from "../lib/components/dashboard/ProxyActivityCard.svelte";
   import { dashboard, dashboardSections } from "../lib/services/dashboard";
   import { tagRefreshStatus } from "../lib/services/tagRefreshStatus";
-  import { formatRelativeTime } from "../lib/utils/format";
+  import { formatCount, formatRelativeTime } from "../lib/utils/format";
 
   let now = $state(Date.now());
 
@@ -50,19 +50,17 @@
     if (!hosts || !updates || !issues) return "";
 
     const problems = attention.length + issues.distinct;
-    const items: { text: string; plural: boolean }[] = [];
+    const items: string[] = [];
 
-    if (hosts.outdated > 0) items.push({ text: "a redeploy", plural: false });
-    if (updates.total > 0) items.push({ text: "newer tags", plural: true });
-    if (problems > 0) items.push({ text: problems === 1 ? "a problem" : "a few problems", plural: problems > 1 });
+    if (hosts.outdated > 0) items.push(`${formatCount(hosts.outdated, "container")} to redeploy`);
+    if (updates.total > 0) items.push(`${formatCount(updates.total, "update")} available`);
+    if (problems > 0) items.push(formatCount(problems, "problem"));
 
-    if (items.length === 0) return "Everything is running as you set it.";
+    if (items.length === 0) return "Nothing needs attention.";
 
-    const names = items.map((item) => item.text);
-    const list = names.length < 2 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-    const verb = items.length === 1 && !items[0].plural ? "needs" : "need";
+    const list = items.length < 2 ? items[0] : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
-    return `${list.charAt(0).toUpperCase()}${list.slice(1)} ${verb} you.`;
+    return `${list}.`;
   });
 
   let hasErrors = $derived(
@@ -71,7 +69,7 @@
 
   let statusLabel = $derived.by(() => {
     if (settledAt === null) return { text: "Loading…", warn: false };
-    if (hasErrors) return { text: "Some data didn’t load", warn: true };
+    if (hasErrors) return { text: "Some data didn't load", warn: true };
 
     const since = formatRelativeTime(settledAt, "-", Math.max(now, settledAt));
 

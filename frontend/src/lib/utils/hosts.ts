@@ -1,5 +1,5 @@
 import { capitalize, formatDuration, formatRelativeTime } from './format'
-import type { ContainerPort, HostContainer } from '../api/types/hosts'
+import type { ContainerAction, ContainerPort, Host, HostContainer } from '../api/types/hosts'
 
 const AGENT_IMAGE = 'ghcr.io/septi0/dockvmap-agent'
 const PUBLISHED_VERSION = /^v?(\d+\.\d+\.\d+(?:-rc\.\d+)?)$/
@@ -60,6 +60,35 @@ function upFor(startedAt: string, now: number): string {
   const seconds = (now - new Date(startedAt).getTime()) / 1000
 
   return seconds < 60 ? '<1m' : formatDuration(seconds)
+}
+
+export function containerHref(hostId: number, name: string): string {
+  return `/hosts/${hostId}/containers/${encodeURIComponent(name)}`
+}
+
+export function containerActions(container: HostContainer): ContainerAction[] {
+  switch (container.state) {
+    case 'running':
+    case 'restarting':
+      return ['restart', 'stop']
+    case 'exited':
+    case 'created':
+      return ['start']
+    default:
+      return []
+  }
+}
+
+export type ControlBlock = 'agentUpdate' | 'offline' | 'dockerError' | 'off'
+
+export function controlBlock(host: Host): ControlBlock | null {
+  if (host.agentUpdateNeeded) return 'agentUpdate'
+  if (!host.online) return 'offline'
+  if (host.dockerError) return 'dockerError'
+  if (host.containerControl === undefined) return 'agentUpdate'
+  if (!host.containerControl) return 'off'
+
+  return null
 }
 
 export function formatPorts(ports: ContainerPort[]): string[] {

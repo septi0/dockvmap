@@ -99,7 +99,7 @@
     <p class="section-hint muted">
       DockVMap connects to the agent at this address, on port 9002 unless you
       add another one.
-      {#if !host}Next you'll get a ready-to-use compose file for the agent.{/if}
+      {#if !host}The next step shows the agent's compose file.{/if}
     </p>
 
     <div class="modal-actions">

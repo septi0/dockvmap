@@ -38,7 +38,7 @@
 
   <CardBody {loading} {busy} hasError={!!error} empty={events.length === 0}>
     {#snippet errorState()}
-      <CardErrorState title="Couldn’t load tag activity" {error} {onRetry} />
+      <CardErrorState title="Couldn't load tag activity" {error} {onRetry} />
     {/snippet}
 
     {#snippet emptyState()}

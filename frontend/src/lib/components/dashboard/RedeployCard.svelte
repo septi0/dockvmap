@@ -25,13 +25,13 @@
 
   <CardBody {loading} {busy} hasError={!!error} empty={groups.length === 0}>
     {#snippet errorState()}
-      <CardErrorState title="Couldn’t load hosts" {error} {onRetry} />
+      <CardErrorState title="Couldn't load hosts" {error} {onRetry} />
     {/snippet}
 
     {#snippet emptyState()}
       <CardState
         tone="success"
-        title="Every container runs the version you chose"
+        title="All containers are up to date"
         description={data
           ? `${formatCount(data.trackedContainers, "container")} on ${formatCount(data.trackedHosts, "host")}.`
           : undefined}
@@ -41,7 +41,7 @@
     {/snippet}
 
     <RedeployGroups groups={shown} showHost />
-    <p class="muted hint">Run each command on its host; this list clears by itself.</p>
+    <p class="muted hint">Run each command on its host. Containers leave the list once they're redeployed.</p>
 
     {#if groups.length > shown.length}
       <a class="view-all link" href="/hosts" use:link>View {groups.length - shown.length} more on Hosts</a>

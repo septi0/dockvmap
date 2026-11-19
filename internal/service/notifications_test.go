@@ -143,7 +143,7 @@ func TestDigestsAreSeparatedByTypeAndLevel(t *testing.T) {
 		t.Errorf("updates body = %q", updates.text)
 	}
 
-	if changes.subject != "dockvmap: tag changes for 2 images" {
+	if changes.subject != "DockVMap: tag changes for 2 images" {
 		t.Errorf("changes subject = %q", changes.subject)
 	}
 
@@ -171,7 +171,7 @@ func TestDigestSkipsAnEmailWithNothingToSay(t *testing.T) {
 		t.Fatalf("send: %v", err)
 	}
 
-	if len(mail.sent) != 1 || mail.sent[0].subject != "dockvmap: tag changes for 1 image" {
+	if len(mail.sent) != 1 || mail.sent[0].subject != "DockVMap: tag changes for 1 image" {
 		t.Fatalf("mail = %+v", mail.sent)
 	}
 }

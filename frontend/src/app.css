@@ -671,6 +671,15 @@ select.filter-control {
   color: var(--color-text-muted);
 }
 
+.subtitle-facts {
+  font-size: 0.875rem;
+}
+
+.title-status {
+  margin-left: var(--space-2);
+  font-size: 0.875rem;
+}
+
 .section-card {
   padding: var(--space-6);
   margin-bottom: var(--space-4);

@@ -1,15 +1,23 @@
 package agentapi
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 const ProtocolVersion = 1
 
 const DefaultPort = "9002"
 
 const (
-	AdoptPath    = "/v1/adopt"
-	SnapshotPath = "/v1/snapshot"
+	AdoptPath           = "/v1/adopt"
+	SnapshotPath        = "/v1/snapshot"
+	ContainerActionPath = "/v1/containers/{id}/{action}"
 )
+
+const ContainerActionTimeout = 90 * time.Second
+
+var ContainerActions = []string{"start", "stop", "restart"}
 
 const ProxyHostHeader = "X-Dockvmap-Proxy-Host"
 
@@ -36,6 +44,7 @@ type Report struct {
 	Containers      []Container `json:"containers"`
 	Images          []Image     `json:"images"`
 	DockerError     string      `json:"dockerError,omitempty"`
+	Control         *bool       `json:"control,omitempty"`
 }
 
 type HostInfo struct {
@@ -63,6 +72,8 @@ type Container struct {
 	StartedAt         int64  `json:"startedAt,omitempty"`
 	FinishedAt        int64  `json:"finishedAt,omitempty"`
 	Ports             []Port `json:"ports,omitempty"`
+	RestartPolicy     string `json:"restartPolicy,omitempty"`
+	RestartCount      int    `json:"restartCount,omitempty"`
 }
 
 type Port struct {
@@ -82,6 +93,24 @@ type ImageRef struct {
 	Repository string
 	Tag        string
 	Digest     string
+}
+
+func ContainerActionURL(id, action string) string {
+	return "/v1/containers/" + id + "/" + action
+}
+
+func ValidContainerID(id string) bool {
+	if len(id) != 64 {
+		return false
+	}
+
+	for _, r := range id {
+		if !strings.ContainsRune("0123456789abcdef", r) {
+			return false
+		}
+	}
+
+	return true
 }
 
 func ParseImageRef(ref string) ImageRef {

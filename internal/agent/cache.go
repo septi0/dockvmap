@@ -3,10 +3,13 @@ package agent
 import "sync"
 
 type containerDetails struct {
-	image      string
-	startedAt  int64
-	finishedAt int64
-	exitCode   int
+	name          string
+	image         string
+	startedAt     int64
+	finishedAt    int64
+	exitCode      int
+	restartPolicy string
+	restartCount  int
 }
 
 type dockerCache struct {

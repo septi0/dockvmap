@@ -600,6 +600,7 @@ type hostResponse struct {
 	Current             bool             `json:"current"`
 	AgentVersion        *string          `json:"agentVersion,omitempty"`
 	AgentUpdateNeeded   bool             `json:"agentUpdateNeeded"`
+	ContainerControl    *bool            `json:"containerControl,omitempty"`
 	DockerError         *string          `json:"dockerError,omitempty"`
 	Info                hostInfoResponse `json:"info"`
 	RunningContainers   int              `json:"runningContainers"`
@@ -642,6 +643,8 @@ type hostContainerResponse struct {
 	StartedAt         *time.Time                 `json:"startedAt,omitempty"`
 	FinishedAt        *time.Time                 `json:"finishedAt,omitempty"`
 	Ports             []model.ContainerPort      `json:"ports"`
+	RestartPolicy     *string                    `json:"restartPolicy,omitempty"`
+	RestartCount      int                        `json:"restartCount"`
 	Tracking          *containerTrackingResponse `json:"tracking,omitempty"`
 }
 
@@ -693,6 +696,7 @@ func newHostResponse(host model.Host) hostResponse {
 		Current:           host.Current(),
 		AgentVersion:      host.AgentVersion,
 		AgentUpdateNeeded: host.AgentUpdateNeeded,
+		ContainerControl:  host.ContainerControl,
 		DockerError:       host.DockerError,
 		Info: hostInfoResponse{
 			Hostname:      host.Info.Hostname,
@@ -737,6 +741,8 @@ func newHostContainerResponses(containers []model.HostContainer) []hostContainer
 			StartedAt:         c.StartedAt,
 			FinishedAt:        c.FinishedAt,
 			Ports:             c.Ports,
+			RestartPolicy:     c.RestartPolicy,
+			RestartCount:      c.RestartCount,
 		}
 
 		if response.Ports == nil {

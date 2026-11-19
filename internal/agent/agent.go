@@ -89,7 +89,7 @@ func (a *Agent) Serve(ctx context.Context, listener net.Listener) error {
 	go a.resetCache(ctx)
 
 	if paired := a.pairedWith(); paired == "" {
-		slog.Info("waiting for DockVMap to adopt this agent", "listen", listener.Addr().String())
+		slog.Info("waiting for DockVMap to pair with this agent", "listen", listener.Addr().String())
 	} else {
 		slog.Info("paired with DockVMap", "dockvmap", paired)
 	}

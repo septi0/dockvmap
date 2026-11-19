@@ -20,7 +20,7 @@ const maxReportBytes = 8 << 20
 var (
 	ErrIdentityChanged = errors.New("the agent's identity changed")
 	ErrPairedElsewhere = errors.New("the agent is paired with another DockVMap")
-	ErrNotAdopted      = errors.New("the agent is waiting to be adopted")
+	ErrNotAdopted      = errors.New("the agent is waiting to be paired")
 )
 
 type Client struct {
@@ -84,6 +84,30 @@ func (c *Client) Snapshot(ctx context.Context, address, pinned, fingerprint, pro
 	}
 
 	return nil, statusError(resp)
+}
+
+func (c *Client) ContainerAction(ctx context.Context, address, pinned, proxyHost, id, action string) error {
+	header := http.Header{agentapi.ProxyHostHeader: {proxyHost}}
+
+	resp, _, err := c.do(ctx, http.MethodPost, address, agentapi.ContainerActionURL(id, action), pinned, header)
+
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNoContent {
+		return nil
+	}
+
+	var body agentapi.Error
+
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&body); err != nil || body.Error == "" {
+		return fmt.Errorf("the agent answered %s", resp.Status)
+	}
+
+	return errors.New(body.Error)
 }
 
 func (c *Client) do(ctx context.Context, method, address, path, pinned string, header http.Header) (*http.Response, string, error) {

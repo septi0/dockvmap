@@ -47,6 +47,8 @@ func (a *Agent) snapshot(ctx context.Context, proxyHost string) agentapi.Report 
 		a.dockerError = ""
 	}
 
+	control := a.cfg.AllowControl
+	report.Control = &control
 	report.Fingerprint = fingerprint(report)
 
 	return report
@@ -121,6 +123,8 @@ func (a *Agent) collect(ctx context.Context, proxyHost string, report *agentapi.
 			StartedAt:         details.startedAt,
 			FinishedAt:        details.finishedAt,
 			Ports:             publishedPorts(c.Ports),
+			RestartPolicy:     details.restartPolicy,
+			RestartCount:      details.restartCount,
 		})
 
 		used[c.ImageID] = true

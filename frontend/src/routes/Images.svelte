@@ -192,7 +192,7 @@
       await triggerTagRefresh();
       showRefreshAllConfirm = false;
       tagRefreshStatus.notifyTriggered();
-      toast.success("Tag check started - running in the background.");
+      toast.success("Tag check started. It runs in the background.");
     } catch (err) {
       refreshAllError = errorMessage(err, "Failed to start tag check");
       tagRefreshStatus.refresh();

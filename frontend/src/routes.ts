@@ -18,6 +18,7 @@ import System from './routes/System.svelte'
 import ProxyTokens from './routes/ProxyTokens.svelte'
 import Hosts from './routes/Hosts.svelte'
 import HostDetails from './routes/HostDetails.svelte'
+import ContainerDetails from './routes/ContainerDetails.svelte'
 import Profile from './routes/Profile.svelte'
 import NotFound from './routes/NotFound.svelte'
 
@@ -67,6 +68,7 @@ export default {
   '/groups': wrap({ component: Groups, conditions: [requireAuth] }),
   '/hosts': wrap({ component: Hosts, conditions: [requireAuth] }),
   '/hosts/:id': wrap({ component: HostDetails, conditions: [requireAuth] }),
+  '/hosts/:id/containers/:name': wrap({ component: ContainerDetails, conditions: [requireAuth] }),
   '/tag-activity': wrap({ component: TagActivity, conditions: [requireAuth] }),
   '/system': wrap({ component: System, conditions: [requireAuth] }),
   '/system/:tab': wrap({ component: System, conditions: [requireAuth] }),

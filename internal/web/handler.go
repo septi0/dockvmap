@@ -99,6 +99,7 @@ type hostService interface {
 	Get(ctx context.Context, id int64, proxy service.ProxyTarget) (*model.HostDetails, error)
 	Update(ctx context.Context, id int64, name, address string) error
 	TrustNewAgent(ctx context.Context, id int64) error
+	ContainerAction(ctx context.Context, hostID int64, containerID, action string) error
 	Delete(ctx context.Context, id int64) error
 	ImageContainers(ctx context.Context, imageID int64, proxy service.ProxyTarget) (*model.ImageContainers, error)
 	ImageRollouts(ctx context.Context, proxy service.ProxyTarget) ([]model.ImageRollout, error)

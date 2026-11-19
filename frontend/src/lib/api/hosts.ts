@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { Host, HostDetails, HostParams, ImageContainers, ImageRollout } from './types/hosts'
+import type { ContainerAction, Host, HostDetails, HostParams, ImageContainers, ImageRollout } from './types/hosts'
 
 export function listHosts() {
   return api.get<Host[]>('/hosts')
@@ -19,6 +19,10 @@ export function updateHost(id: number, params: HostParams) {
 
 export function trustHostAgent(id: number) {
   return api.post<{ status: string }>(`/hosts/${id}/trust-agent`)
+}
+
+export function runContainerAction(hostId: number, containerId: string, action: ContainerAction) {
+  return api.post<{ status: string }>(`/hosts/${hostId}/containers/${containerId}/${action}`)
 }
 
 export function deleteHost(id: number) {

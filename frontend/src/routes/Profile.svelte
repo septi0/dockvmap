@@ -300,7 +300,7 @@
 <ConfirmDialog
   open={revokingSession !== null}
   title="Sign out session"
-  message="Sign out this session? Whoever is using it will need to log in again."
+  message="Sign out this session? Whoever is using it will need to sign in again."
   confirmLabel="Sign out"
   danger
   error={revokeError}

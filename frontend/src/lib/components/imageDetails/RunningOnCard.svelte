@@ -8,7 +8,7 @@
   import { getImageHosts } from "../../api/hosts";
   import { errorMessage } from "../../api/client";
   import { formatCount } from "../../utils/format";
-  import { redeployCommand } from "../../utils/hosts";
+  import { containerHref, redeployCommand } from "../../utils/hosts";
   import { createVisibilityPoller } from "../../utils/visibilityPoller";
   import type { Host, HostContainer, ImageContainers } from "../../api/types/hosts";
 
@@ -33,9 +33,9 @@
       .sort((a, b) => attentionRank(a.host, a.container) - attentionRank(b.host, b.container)),
   );
 
-  function openHost(event: MouseEvent, id: number) {
+  function openContainer(event: MouseEvent, hostId: number, name: string) {
     if ((event.target as HTMLElement).closest("a, button")) return;
-    push(`/hosts/${id}`);
+    push(containerHref(hostId, name));
   }
 
   let hasCommands = $derived(rows.some((row) => row.command));
@@ -110,12 +110,12 @@
           </thead>
           <tbody>
             {#each rows as { host, container, command } (`${host.id}:${container.id}`)}
-              <tr class="clickable" onclick={(event) => openHost(event, host.id)}>
+              <tr class="clickable" onclick={(event) => openContainer(event, host.id, container.name)}>
                 <td class="phone-hidden">
                   <a class="row-link host-name" href={`/hosts/${host.id}`} use:link>{host.name}</a>
                 </td>
                 <td>
-                  {container.name}
+                  <a class="row-link" href={containerHref(host.id, container.name)} use:link>{container.name}</a>
                   <div class="phone-only row-detail">
                     <a class="row-link" href={`/hosts/${host.id}`} use:link>{host.name}</a>
                     {@render version(host, container)}
