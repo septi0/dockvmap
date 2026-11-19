@@ -20,6 +20,7 @@
   import { toast } from "../lib/services/toast";
   import { capitalize, formatDate, formatRelativeTime, imageParts } from "../lib/utils/format";
   import {
+    CONTAINER_ACTIONS,
     containerActions,
     containerHref,
     controlBlock,
@@ -53,7 +54,7 @@
   let host = $derived(details?.host ?? null);
   let container = $derived(details?.containers.find((c) => c.name === name) ?? null);
   let block = $derived(host ? controlBlock(host) : null);
-  let actions = $derived(container && !block ? containerActions(container) : []);
+  let actions = $derived(container ? containerActions(container) : []);
   let command = $derived(host?.current && container ? redeployCommand(container) : null);
 
   let stackMembers = $derived(
@@ -68,7 +69,7 @@
     if (!container || !host) return "";
 
     if (confirming === "restart") {
-      return `Restart "${container.name}" on ${host.name}? It will be unavailable for a few seconds.`;
+      return `Restart "${container.name}" on ${host.name}? It's unavailable until it starts again.`;
     }
 
     return container.restartPolicy === "always"
@@ -173,13 +174,13 @@
             {/if}
           </p>
         </div>
-        {#if actions.length > 0}
+        {#if !block}
           <div class="header-actions">
-            {#each actions as action (action)}
+            {#each CONTAINER_ACTIONS as action (action)}
               <Button
                 variant={action === "stop" ? "danger" : "secondary"}
                 size="sm"
-                disabled={running !== null}
+                disabled={running !== null || !actions.includes(action)}
                 onclick={() => request(action)}
               >
                 {#if action === "start"}

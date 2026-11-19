@@ -67,7 +67,7 @@ func (h *Hosts) ContainerAction(ctx context.Context, hostID int64, containerID, 
 	index := slices.IndexFunc(containers, func(c model.HostContainer) bool { return c.ContainerID == containerID })
 
 	if index < 0 {
-		return fmt.Errorf("%w on %s now", ErrContainerNotFound, host.Name)
+		return fmt.Errorf("%w on %s", ErrContainerNotFound, host.Name)
 	}
 
 	name := containers[index].Name

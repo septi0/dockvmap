@@ -1,4 +1,4 @@
-import { capitalize, formatDuration, formatRelativeTime } from './format'
+import { capitalize, formatDuration, formatList, formatRelativeTime } from './format'
 import type { ContainerAction, ContainerPort, Host, HostContainer } from '../api/types/hosts'
 
 const AGENT_IMAGE = 'ghcr.io/septi0/dockvmap-agent'
@@ -65,6 +65,8 @@ function upFor(startedAt: string, now: number): string {
 export function containerHref(hostId: number, name: string): string {
   return `/hosts/${hostId}/containers/${encodeURIComponent(name)}`
 }
+
+export const CONTAINER_ACTIONS: ContainerAction[] = ['start', 'restart', 'stop']
 
 export function containerActions(container: HostContainer): ContainerAction[] {
   switch (container.state) {
@@ -175,7 +177,7 @@ export function redeployGroups(entries: RedeployEntry[]): RedeployGroup[] {
           ? `Update the agent on ${hostName} to get the command`
           : 'Started without Compose, so redeploy it by hand',
       command,
-      commandTitle: command ? `${command}\n${action} ${joinNames(members)}. The rest of the stack keeps running.` : '',
+      commandTitle: command ? `${command}\n${action} ${formatList(members)}. The rest of the stack keeps running.` : '',
     }
   })
 
@@ -185,10 +187,6 @@ export function redeployGroups(entries: RedeployEntry[]): RedeployGroup[] {
       a.hostName.localeCompare(b.hostName) ||
       a.name.localeCompare(b.name),
   )
-}
-
-function joinNames(names: string[]): string {
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
 function shellQuote(value: string): string {

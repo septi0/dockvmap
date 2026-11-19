@@ -12,7 +12,7 @@
   import ProxyActivityCard from "../lib/components/dashboard/ProxyActivityCard.svelte";
   import { dashboard, dashboardSections } from "../lib/services/dashboard";
   import { tagRefreshStatus } from "../lib/services/tagRefreshStatus";
-  import { formatCount, formatRelativeTime } from "../lib/utils/format";
+  import { formatCount, formatList, formatRelativeTime } from "../lib/utils/format";
 
   let now = $state(Date.now());
 
@@ -58,9 +58,7 @@
 
     if (items.length === 0) return "Nothing needs attention.";
 
-    const list = items.length < 2 ? items[0] : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-
-    return `${list}.`;
+    return `${formatList(items)}.`;
   });
 
   let hasErrors = $derived(

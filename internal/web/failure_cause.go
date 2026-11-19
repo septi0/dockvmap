@@ -45,7 +45,7 @@ func recognizeFailure(raw string) (failureCause, bool) {
 		case "401", "403":
 			cause.phrase, cause.hint = "refused the login", "Check the login."
 		case "429":
-			cause.phrase, cause.hint = "is rate limiting DockVMap", "The next check tries again."
+			cause.phrase, cause.hint = "is rate limiting DockVMap", "The limit resets after a while."
 		default:
 			return failureCause{}, false
 		}
