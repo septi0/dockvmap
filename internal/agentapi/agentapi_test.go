@@ -9,7 +9,7 @@ func TestParseImageRef(t *testing.T) {
 		ref  string
 		want ImageRef
 	}{
-		{"docker-registry.uscrib.ro:5050/nextcloud_collabora:current", ImageRef{Host: "docker-registry.uscrib.ro:5050", Repository: "nextcloud_collabora", Tag: "current"}},
+		{"docker-registry.example.org:5050/nextcloud_collabora:current", ImageRef{Host: "docker-registry.example.org:5050", Repository: "nextcloud_collabora", Tag: "current"}},
 		{"Registry.Example.com/team/web:v2.7", ImageRef{Host: "registry.example.com", Repository: "team/web", Tag: "v2.7"}},
 		{"localhost/web", ImageRef{Host: "localhost", Repository: "web", Tag: "latest"}},
 		{"127.0.0.1:5000/web@" + digest, ImageRef{Host: "127.0.0.1:5000", Repository: "web", Digest: digest}},
@@ -34,9 +34,9 @@ func TestImageRefOnHost(t *testing.T) {
 		host string
 		want bool
 	}{
-		{"docker-registry.uscrib.ro:5050/web:current", "docker-registry.uscrib.ro:5050", true},
-		{"docker-registry.uscrib.ro:5050/web:current", "Docker-Registry.uscrib.ro:5050", true},
-		{"docker-registry.uscrib.ro:5050/web:current", "docker-registry.uscrib.ro:5000", false},
+		{"docker-registry.example.org:5050/web:current", "docker-registry.example.org:5050", true},
+		{"docker-registry.example.org:5050/web:current", "Docker-Registry.example.org:5050", true},
+		{"docker-registry.example.org:5050/web:current", "docker-registry.example.org:5000", false},
 		{"registry.example.com/web:current", "registry.example.com:443", true},
 		{"registry.example.com:443/web:current", "registry.example.com:443", true},
 		{"registry.example.com/web:current", "registry.example.com:5000", false},

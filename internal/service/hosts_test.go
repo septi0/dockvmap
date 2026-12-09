@@ -282,13 +282,13 @@ func TestHostCreateValidatesNameAndAddress(t *testing.T) {
 	}
 
 	addresses := map[string]string{
-		"10.0.0.5":             "10.0.0.5:9002",
-		" nas.lan:9100 ":       "nas.lan:9100",
-		"nas.lan:":             "nas.lan:9002",
-		"fd00::5":              "[fd00::5]:9002",
-		"[fd00::5]":            "[fd00::5]:9002",
-		"[fd00::5]:9100":       "[fd00::5]:9100",
-		"core1.uscrib.ro:9002": "core1.uscrib.ro:9002",
+		"10.0.0.5":               "10.0.0.5:9002",
+		" nas.lan:9100 ":         "nas.lan:9100",
+		"nas.lan:":               "nas.lan:9002",
+		"fd00::5":                "[fd00::5]:9002",
+		"[fd00::5]":              "[fd00::5]:9002",
+		"[fd00::5]:9100":         "[fd00::5]:9100",
+		"core1.example.org:9002": "core1.example.org:9002",
 	}
 
 	for raw, want := range addresses {
